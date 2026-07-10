@@ -1,82 +1,158 @@
 import streamlit as st
-import pandas as pd
 
-# Konfigurasi halaman
+# =========================
+# Konfigurasi Halaman
+# =========================
 st.set_page_config(
     page_title="Rekomendasi Wisata Daerah",
     page_icon="🌍",
     layout="wide"
 )
 
-# Membaca data
-df = pd.read_csv("wisata.csv")
+# =========================
+# Data Wisata
+# =========================
+wisata = [
+    {
+        "nama": "Pantai Kuta",
+        "daerah": "Bali",
+        "kategori": "Pantai",
+        "harga": 50000,
+        "rating": 4.8,
+        "deskripsi": "Pantai terkenal dengan pemandangan matahari terbenam."
+    },
+    {
+        "nama": "Tanah Lot",
+        "daerah": "Bali",
+        "kategori": "Budaya",
+        "harga": 60000,
+        "rating": 4.9,
+        "deskripsi": "Pura yang berdiri di atas batu karang."
+    },
+    {
+        "nama": "Candi Borobudur",
+        "daerah": "Yogyakarta",
+        "kategori": "Sejarah",
+        "harga": 50000,
+        "rating": 4.9,
+        "deskripsi": "Candi Buddha terbesar di dunia."
+    },
+    {
+        "nama": "Malioboro",
+        "daerah": "Yogyakarta",
+        "kategori": "Belanja",
+        "harga": 0,
+        "rating": 4.7,
+        "deskripsi": "Pusat belanja dan kuliner khas Yogyakarta."
+    },
+    {
+        "nama": "Gunung Bromo",
+        "daerah": "Jawa Timur",
+        "kategori": "Alam",
+        "harga": 350000,
+        "rating": 4.9,
+        "deskripsi": "Destinasi favorit untuk menikmati sunrise."
+    },
+    {
+        "nama": "Kawah Ijen",
+        "daerah": "Jawa Timur",
+        "kategori": "Alam",
+        "harga": 100000,
+        "rating": 4.8,
+        "deskripsi": "Terkenal dengan fenomena Blue Fire."
+    },
+    {
+        "nama": "Ancol",
+        "daerah": "Jakarta",
+        "kategori": "Hiburan",
+        "harga": 75000,
+        "rating": 4.6,
+        "deskripsi": "Kawasan wisata keluarga di Jakarta."
+    }
+]
 
+# =========================
+# Judul
+# =========================
 st.title("🌍 Aplikasi Rekomendasi Wisata Daerah")
-st.write("Temukan destinasi wisata terbaik sesuai preferensi Anda.")
+st.write("Temukan destinasi wisata sesuai dengan preferensi Anda.")
 
+# =========================
 # Sidebar
+# =========================
 st.sidebar.header("Filter Wisata")
 
-daerah = st.sidebar.selectbox(
-    "Pilih Daerah",
-    ["Semua"] + sorted(df["Daerah"].unique().tolist())
-)
+daerah_list = ["Semua"] + sorted(list(set([w["daerah"] for w in wisata])))
+kategori_list = ["Semua"] + sorted(list(set([w["kategori"] for w in wisata])))
 
-kategori = st.sidebar.selectbox(
-    "Kategori",
-    ["Semua"] + sorted(df["Kategori"].unique().tolist())
-)
+pilih_daerah = st.sidebar.selectbox("Daerah", daerah_list)
+pilih_kategori = st.sidebar.selectbox("Kategori", kategori_list)
 
 budget = st.sidebar.slider(
     "Budget Maksimal (Rp)",
     0,
     500000,
     100000,
-    step=10000
+    10000
 )
 
 rating = st.sidebar.slider(
-    "Rating Minimal",
+    "Rating Minimum",
     1.0,
     5.0,
     4.0,
-    step=0.1
+    0.1
 )
 
-# Filter data
-hasil = df.copy()
+st.sidebar.markdown("---")
+st.sidebar.subheader("📋 Daftar Wisata")
 
-if daerah != "Semua":
-    hasil = hasil[hasil["Daerah"] == daerah]
+for w in wisata:
+    st.sidebar.write(f"**{w['nama']}**")
+    st.sidebar.caption(f"{w['daerah']} | ⭐ {w['rating']}")
 
-if kategori != "Semua":
-    hasil = hasil[hasil["Kategori"] == kategori]
+# =========================
+# Proses Filter
+# =========================
+hasil = []
 
-hasil = hasil[
-    (hasil["Harga"] <= budget) &
-    (hasil["Rating"] >= rating)
-]
+for w in wisata:
+    if pilih_daerah != "Semua" and w["daerah"] != pilih_daerah:
+        continue
 
-st.subheader("Hasil Rekomendasi")
+    if pilih_kategori != "Semua" and w["kategori"] != pilih_kategori:
+        continue
 
-if hasil.empty:
-    st.warning("Tidak ada wisata yang sesuai dengan kriteria.")
+    if w["harga"] > budget:
+        continue
+
+    if w["rating"] < rating:
+        continue
+
+    hasil.append(w)
+
+# =========================
+# Hasil Rekomendasi
+# =========================
+st.header("📍 Rekomendasi Wisata")
+
+if len(hasil) == 0:
+    st.warning("Tidak ada wisata yang sesuai.")
 else:
-    hasil = hasil.sort_values("Rating", ascending=False)
+    hasil.sort(key=lambda x: x["rating"], reverse=True)
 
-    for _, row in hasil.iterrows():
-        with st.container():
-            st.markdown(f"## 📍 {row['Nama']}")
-            col1, col2, col3 = st.columns(3)
+    for w in hasil:
+        st.container()
 
-            col1.metric("Daerah", row["Daerah"])
-            col2.metric("Harga", f"Rp {row['Harga']:,}")
-            col3.metric("⭐ Rating", row["Rating"])
+        st.subheader(w["nama"])
 
-            st.write(f"**Kategori:** {row['Kategori']}")
-            st.write(row["Deskripsi"])
+        col1, col2, col3 = st.columns(3)
 
-            st.divider()
+        col1.metric("Daerah", w["daerah"])
+        col2.metric("Harga", f"Rp {w['harga']:,}")
+        col3.metric("Rating", f"⭐ {w['rating']}")
 
-st.subheader("Data Wisata")
-st.dataframe(df, use_container_width=True)
+        st.write("**Kategori:**", w["kategori"])
+        st.write(w["deskripsi"])
+
+        st.divider()
